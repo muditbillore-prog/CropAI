@@ -16,6 +16,14 @@ The application is designed to:
 - Plan crop maturity from a planting date and expected duration.
 - Warn when a prediction has low confidence, or when an image or video frame cannot be read.
 
+## Dashboard
+
+The two analysis pages as they open, with nothing uploaded. The Rice Variety AI page identifies a likely variety from an uploaded image and estimates a crop maturity timeline; the Farm Video Analysis page classifies sampled video frames and estimates maturity from a planting date.
+
+![Rice Variety AI page](docs/images/dashboard_rice_page.png)
+
+![Farm Video Analysis page](docs/images/dashboard_video_page.png)
+
 ## Technology Stack
 
 - Python
