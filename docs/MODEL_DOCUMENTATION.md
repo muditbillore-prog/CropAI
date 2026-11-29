@@ -329,7 +329,9 @@ CropAI/
 ├── app.py
 ├── cropai_helpers.py
 ├── requirements.txt
+├── README.md
 ├── LICENSE
+├── .gitignore
 ├── train_rice_classifier.py
 ├── evaluate_rice_classifier.py
 ├── analyze_test_errors.py
@@ -355,7 +357,9 @@ CropAI/
 │   ├── MODEL_DOCUMENTATION.md
 │   └── images/
 │       ├── confusion_matrix_test.png
-│       └── confusion_matrix_test_time_split.png
+│       ├── confusion_matrix_test_time_split.png
+│       ├── dashboard_rice_page.png
+│       └── dashboard_video_page.png
 └── datasets/            (local only, not in the repository)
     ├── rice_classification_clean_v1/
     └── rice_classification_time_split_v2/
