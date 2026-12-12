@@ -5,6 +5,7 @@ without starting the Streamlit app.
 """
 from datetime import date, timedelta
 
+import numpy as np
 from PIL import Image
 
 
@@ -16,6 +17,16 @@ def load_uploaded_image(uploaded_file):
         raise ValueError(
             "This file could not be read as an image. Please upload a JPG, PNG or WEBP photo."
         ) from error
+
+
+def rice_similarity(reference, vector, k=5):
+    """Average cosine similarity between a photo's features and its k closest rice photos.
+
+    The reference rows must already have unit length.
+    """
+    vector = np.asarray(vector, dtype=np.float32)
+    scores = np.asarray(reference, dtype=np.float32) @ (vector / np.linalg.norm(vector))
+    return float(np.sort(scores)[-k:].mean())
 
 
 def count_low_confidence(confidences_pct, threshold=90.0):

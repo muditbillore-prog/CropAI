@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>html,body{margin:0;overflow:hidden;background:#030712}canvas{display:block;width:100vw;height:100vh}</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<script>
+const DATA = __CROPAI_DATA__;
+(function () {
+  const renderer = new THREE.WebGLRenderer({canvas: document.getElementById('stage'), antialias: true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x030712);
+  scene.fog = new THREE.FogExp2(0x030712, 0.014);
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 320);
+  const resize = () => { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
+  addEventListener('resize', resize); resize();
+  scene.add(new THREE.AmbientLight(0x88ccff, 0.8));
+  const light = new THREE.PointLight(0x00f0ff, 1.5, 150); light.position.set(12, 28, 20); scene.add(light);
+
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const path = new THREE.CatmullRomCurve3([V(0,24,54), V(0,15,36), V(-3,11,8), V(3,6,-18), V(0,14,-40)]);
+  const look = new THREE.CatmullRomCurve3([V(0,6,0), V(0,9,6), V(0,8,-14), V(0,1,-38), V(0,3,-70)]);
+  const glow = (color, opacity, extra) => new THREE.MeshBasicMaterial({color, transparent: true, opacity, ...extra});
+
+  const ground = new THREE.PlaneGeometry(160, 180, 48, 48);
+  ground.rotateX(-Math.PI / 2);
+  const points = ground.attributes.position;
+  for (let i = 0; i < points.count; i++) points.setY(i, Math.sin(points.getX(i) * 0.08) * Math.cos(points.getZ(i) * 0.08) * 1.4 - 2);
+  const terrain = new THREE.Mesh(ground, glow(0x00f0ff, 0.13, {wireframe: true}));
+  terrain.position.z = -10; scene.add(terrain);
+
+  const rings = [4.2, 5.6, 7].map((r, i) => {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.06, 10, 72), glow(i === 1 ? 0x10b981 : 0x00f0ff, 0.5));
+    ring.position.set(0, 8.5, -12); scene.add(ring); return ring;
+  });
+  const core = new THREE.Mesh(new THREE.IcosahedronGeometry(1.8, 1), glow(0x00f0ff, 0.7, {wireframe: true}));
+  core.position.set(0, 8.5, -12); scene.add(core);
+
+  // Frame plates: real video frames after an analysis, empty outlines before that.
+  const loader = new THREE.TextureLoader();
+  const count = DATA.frames.length || 10;
+  const plates = Array.from({length: count}, (_, i) => {
+    const a = (i / count) * Math.PI * 1.7 - 0.8;
+    const plate = new THREE.Group();
+    const size = new THREE.PlaneGeometry(4.6, 2.7);
+    const material = DATA.frames.length
+      ? new THREE.MeshBasicMaterial({map: loader.load(DATA.frames[i]), side: THREE.DoubleSide})
+      : glow(0x00f0ff, 0.08, {side: THREE.DoubleSide});
+    plate.add(new THREE.Mesh(size, material));
+    plate.add(new THREE.LineSegments(new THREE.EdgesGeometry(size), new THREE.LineBasicMaterial({color: 0x00f0ff})));
+    plate.position.set(Math.cos(a) * 10, 11 + Math.sin(a) * 5, 24 - i * 2.4);
+    plate.lookAt(0, 11, 45);
+    scene.add(plate); return plate;
+  });
+  const baseY = plates.map(p => p.position.y);
+
+  const p = (DATA.maturity === null ? 50 : DATA.maturity) / 100;
+  const color = new THREE.Color(0x00f0ff);
+  if (p < 0.5) color.lerp(new THREE.Color(0x10b981), p * 2);
+  else color.set(0x10b981).lerp(new THREE.Color(0xf59e0b), p * 2 - 1);
+  const stalk = new THREE.ConeGeometry(0.12, 1.4, 5); stalk.translate(0, 0.7, 0);
+  const field = new THREE.InstancedMesh(stalk, new THREE.MeshStandardMaterial({color, emissive: color, emissiveIntensity: 0.25}), 900);
+  const dummy = new THREE.Object3D();
+  for (let i = 0; i < 900; i++) {
+    dummy.position.set((Math.random() - 0.5) * 30, -2, -22 - Math.random() * 24);
+    dummy.scale.set(1, (0.5 + p * 1.2) * (0.8 + Math.random() * 0.5), 1);
+    dummy.updateMatrix(); field.setMatrixAt(i, dummy.matrix);
+  }
+  scene.add(field);
+
+  const dust = new Float32Array(650 * 3);
+  for (let i = 0; i < 650; i++) dust.set([(Math.random() - 0.5) * 90, Math.random() * 45, 60 - Math.random() * 140], i * 3);
+  const dustGeo = new THREE.BufferGeometry(); dustGeo.setAttribute('position', new THREE.BufferAttribute(dust, 3));
+  const particles = new THREE.Points(dustGeo, new THREE.PointsMaterial({color: 0x00f0ff, size: 0.22, transparent: true, opacity: 0.55}));
+  scene.add(particles);
+
+  // The camera follows the scrolling and mouse movement of the dashboard page.
+  let target = 0, t = 0, mouseX = 0, mouseY = 0;
+  const page = window.parent.document;
+  const onScroll = e => {
+    const box = e.target === page ? page.documentElement : e.target;
+    if (!box.matches || box.clientHeight < window.parent.innerHeight * 0.7) return;
+    const max = box.scrollHeight - box.clientHeight;
+    target = max > 0 ? Math.min(1, box.scrollTop / max) : 0;
+  };
+  const onMove = e => { mouseX = e.clientX / window.parent.innerWidth * 2 - 1; mouseY = 1 - e.clientY / window.parent.innerHeight * 2; };
+  page.addEventListener('scroll', onScroll, true);
+  page.addEventListener('mousemove', onMove);
+  addEventListener('pagehide', () => { page.removeEventListener('scroll', onScroll, true); page.removeEventListener('mousemove', onMove); });
+
+  const clock = new THREE.Clock();
+  (function animate() {
+    requestAnimationFrame(animate);
+    const time = clock.getElapsedTime();
+    t += (target - t) * 0.06;
+    camera.position.copy(path.getPoint(t));
+    camera.position.x += mouseX * 1.6; camera.position.y += mouseY * 1.1;
+    camera.lookAt(look.getPoint(t));
+    rings.forEach((r, i) => { r.rotation.x = time * 0.2 * (i + 1); r.rotation.y = time * 0.15; });
+    core.rotation.y = time * 0.5;
+    plates.forEach((plate, i) => { plate.position.y = baseY[i] + Math.sin(time * 1.5 + i) * 0.25; });
+    particles.rotation.y = time * 0.02;
+    renderer.render(scene, camera);
+  })();
+})();
+</script>
+</body>
+</html>
