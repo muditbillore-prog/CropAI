@@ -5,9 +5,11 @@ from datetime import date, datetime, timedelta
 import cv2
 import pandas as pd
 import streamlit as st
+import streamlit.components.v1 as components
 from PIL import Image
 from ultralytics import YOLO
 
+from cropai_3d import build_3d_background
 from cropai_helpers import calculate_maturity, count_low_confidence, load_uploaded_image
 
 # -------------------- CONFIG --------------------
@@ -35,37 +37,44 @@ def load_rice_model():
 # -------------------- STYLING --------------------
 st.markdown("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
-:root{--bg:#0b100e;--panel:#131b17;--border:#29372e;--green:#b5f36a;--muted:#96a79a;--white:#f1f6f0}
-.stApp{background:var(--bg);color:var(--white);font-family:'DM Sans',sans-serif}
-h1,h2,h3{font-family:'Manrope',sans-serif!important;letter-spacing:-.6px}
-.block-container{padding-top:2rem;padding-bottom:3rem;max-width:1440px}
-[data-testid="stSidebar"]{background:#101713;border-right:1px solid var(--border)}
-.brand{font:800 25px 'Manrope',sans-serif;color:var(--white);letter-spacing:-1px}
-.brand span{color:var(--green)}
-.eyebrow{color:var(--green);font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px}
-.hero{background:linear-gradient(120deg,#19271e,#111a15 65%,#1b2a1c);border:1px solid #344536;border-radius:20px;padding:30px;margin:12px 0 25px}
-.hero h1{font-size:clamp(29px,3.4vw,43px);line-height:1.15;margin:12px 0}
-.hero p{color:#b4c4b7;max-width:660px;line-height:1.7}
-.section-title{font:700 19px 'Manrope',sans-serif;margin:25px 0 5px}
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@600;700;800&family=JetBrains+Mono:wght@500&display=swap');
+:root{--panel:rgba(5,15,31,.72);--border:rgba(0,240,255,.26);--cyan:#00f0ff;--muted:#94a9bd;--white:#e2f1f8}
+.stApp{background:#030712;isolation:isolate;color:var(--white);font-family:'Inter',sans-serif}
+/* 3D scene fills the window behind the dashboard */
+.st-key-bg3d{position:fixed;inset:0;z-index:-1;pointer-events:none}
+.st-key-bg3d iframe{position:fixed;inset:0;width:100vw!important;height:100vh!important;border:0}
+[data-testid="stHeader"]{background:transparent}
+[data-testid="stMain"] .block-container{max-width:1100px;margin-top:4.5rem;margin-bottom:3rem;padding:2rem 2.2rem 3rem;background:var(--panel);border:1px solid var(--border);border-radius:22px;box-shadow:0 0 40px rgba(0,240,255,.12)}
+[data-testid="stSidebar"]{background:rgba(4,11,24,.92);border-right:1px solid var(--border)}
+h1,h2,h3{font-family:'Orbitron',sans-serif!important;letter-spacing:.5px}
+.brand{font:800 24px 'Orbitron',sans-serif;color:#fff;letter-spacing:2px}
+.brand span{color:var(--cyan)}
+.eyebrow{color:var(--cyan);font:500 11px 'JetBrains Mono',monospace;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px}
+.hero{background:linear-gradient(120deg,rgba(0,240,255,.12),rgba(5,15,31,.6) 60%,rgba(16,185,129,.14));border:1px solid var(--border);border-radius:18px;padding:30px;margin:12px 0 25px}
+.hero h1{font-size:clamp(26px,3vw,38px);line-height:1.25;margin:12px 0}
+.hero p{color:#b6c9d8;max-width:660px;line-height:1.7}
+.section-title{font:700 18px 'Orbitron',sans-serif;margin:25px 0 5px}
 .section-subtitle{color:var(--muted);font-size:13px;margin-bottom:16px}
-.metric-card,.panel{background:var(--panel);border:1px solid var(--border);border-radius:15px;padding:19px}
+.metric-card,.panel,[data-testid="stMetric"]{background:rgba(8,24,44,.7);border:1px solid var(--border);border-radius:14px;padding:18px;transition:transform .2s,box-shadow .2s}
+.metric-card:hover,.panel:hover{transform:translateY(-3px);box-shadow:0 10px 26px rgba(0,240,255,.16)}
 .metric-card{min-height:112px}
 .metric-label{font-size:12px;color:var(--muted);margin-bottom:10px}
-.metric-value{font:700 22px 'Manrope',sans-serif}
-.metric-note{color:var(--green);font-size:11px;margin-top:7px}
-.panel{border-radius:17px;padding:22px;margin-bottom:14px}
-.panel-title{font:700 16px 'Manrope',sans-serif;margin-bottom:5px}
+.metric-value{font:700 18px 'Orbitron',sans-serif}
+.metric-note{color:#6ee7b7;font-size:11px;margin-top:7px}
+.panel{margin-bottom:14px}
+.panel-title{font:700 15px 'Orbitron',sans-serif;margin-bottom:6px}
 .panel-desc{color:var(--muted);font-size:12px;line-height:1.6;margin-bottom:12px}
-.pill{display:inline-block;background:#233722;border:1px solid #40583b;color:var(--green);border-radius:30px;padding:5px 10px;font-size:10px;font-weight:700;letter-spacing:.7px}
-div[data-testid="stFileUploader"]{background:#111a15;border:1px dashed #536b53;border-radius:13px;padding:12px}
-.stButton>button{background:var(--green);color:#12200e;border:0;border-radius:10px;min-height:45px;font-weight:700;width:100%}
-.stButton>button:hover{background:#d0ff98;color:#12200e;border:0}
-div[data-baseweb="select"]>div,div[data-testid="stNumberInput"] input{background:#111a15;border-color:var(--border);border-radius:9px}
-label,[data-testid="stWidgetLabel"] p{color:#d5e0d6!important;font-size:13px!important}
-hr{border-color:var(--border)} footer,#MainMenu{visibility:hidden}
+.pill{display:inline-block;background:rgba(0,240,255,.1);border:1px solid var(--border);color:var(--cyan);border-radius:30px;padding:5px 10px;font-size:10px;font-weight:700;letter-spacing:.7px}
+div[data-testid="stFileUploader"]{background:rgba(8,24,44,.6);border:1px dashed var(--border);border-radius:13px;padding:12px}
+.stButton>button{background:rgba(0,240,255,.16);color:#c9fbff;border:1px solid rgba(0,240,255,.55);border-radius:11px;min-height:45px;font-weight:700;width:100%}
+.stButton>button:hover{background:var(--cyan);color:#030712;border-color:var(--cyan)}
+footer,#MainMenu{visibility:hidden}
 </style>
 """, unsafe_allow_html=True)
+
+# Filled at the end of the script, so it can show the newest results
+with st.container(key="bg3d"):
+    background_slot = st.empty()
 
 # -------------------- NAVIGATION --------------------
 # Apply a pending page selection BEFORE creating the radio widget
@@ -338,6 +347,7 @@ elif page == "Video Analysis":
                     df = pd.DataFrame(predictions)
                     st.session_state["cropai_video_predictions"] = predictions
                     st.session_state["cropai_video_previews"] = previews
+                    st.session_state["cropai_video_maturity_pct"] = round(maturity["progress"] * 100, 1)
                     low_frames = count_low_confidence([p["Confidence (%)"] for p in predictions])
                     a, b, c = st.columns(3)
                     a.metric("Frames analysed", len(predictions))
@@ -501,3 +511,14 @@ elif page == "About CropAI":
     - **Phase 4:** Image-based growth-stage recognition and field validation.
     """)
     st.warning("CropAI is a prototype. Maturity dates and growth stages are estimates, not verified agronomic advice.")
+
+
+# -------------------- 3D BACKGROUND --------------------
+with background_slot:
+    components.html(
+        build_3d_background(
+            st.session_state.get("cropai_video_previews", []),
+            st.session_state.get("cropai_video_maturity_pct"),
+        ),
+        height=600,
+    )
