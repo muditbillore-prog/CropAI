@@ -15,6 +15,8 @@ The application is designed to:
 - Display model confidence scores for predicted rice varieties.
 - Plan crop maturity from a planting date and expected duration.
 - Warn when a prediction has low confidence, or when an image or video frame cannot be read.
+- Block predictions for pictures that look unlike the training photos, with an option to show them anyway.
+- Present the dashboard with an animated 3D background (Three.js, loaded from a CDN).
 
 ## Dashboard
 
@@ -37,6 +39,12 @@ The two analysis pages as they open, with nothing uploaded. The Rice Variety AI 
 
 The project uses a YOLO11n classification model (`models/best.pt`, about 3.2 MB) covering 33 rice variety classes.
 
+## Unrelated Picture Check
+
+The model only knows 33 rice varieties, so on its own it names one for any picture. Before predicting, the dashboard compares the picture's features with those of the training photos and blocks it if the similarity is below a cut-off chosen from the validation photos (0.966). The user can tick a box to see the result anyway, marked as unreliable.
+
+In a first trial it rejected 29 of 29 downloaded non-rice photos and wrongly rejected 3 of 324 test photos, many of which closely resemble training photos. It is not a general rice detector: a downloaded photo of real rice was also rejected (score 0.933).
+
 ## Run Locally
 
 Developed and tested on Windows 11 with Python 3.12.10. The trained model is included in the repository, so no training is needed to run the app.
@@ -52,7 +60,7 @@ On Linux or macOS, activate the environment with `source .venv/bin/activate` ins
 
 ## Testing
 
-The repository has 29 automated tests, run with `python -m unittest discover -s tests`. GitHub Actions runs them on a clean Ubuntu machine on every push to `main` and on every pull request.
+The repository has 31 automated tests, run with `python -m unittest discover -s tests`. GitHub Actions runs them on a clean Ubuntu machine on every push to `main` and on every pull request.
 
 | File | What it covers |
 | --- | --- |
@@ -61,6 +69,7 @@ The repository has 29 automated tests, run with `python -m unittest discover -s 
 | `tests/test_time_split.py` | The time-ordered split planner: block sizes, no second shared between train, validation and test, deterministic output |
 | `tests/test_low_confidence.py` | The dashboard's low-confidence rule: the 90% boundary, empty input and custom thresholds |
 | `tests/test_image_loading.py` | Opening uploaded images: colour and grayscale photos, and clear errors for text, empty and truncated files |
+| `tests/test_rice_check.py` | The similarity score used to block unrelated pictures |
 
 The tests use synthetic data, so they need neither the dataset nor a GPU. The model test loads the `models/best.pt` included in the repository.
 
@@ -97,9 +106,15 @@ Full methodology, the overlap analysis and the training configuration are in [do
 - Each variety was photographed in one short sitting, so all reported accuracy measures performance on similar photos, not on other fields, cameras, lighting or growth stages. The original 99.07% result also overlaps with the training photos; see Evaluation Results.
 - Model confidence scores are predictions, not guarantees of real-world accuracy.
 
+## Dataset Credit
+
+sethy, PRABIRA; Pamirelli, Ranjith (2026), "Primitive Indian Paddy On-Field Images", Mendeley Data, V1, [doi: 10.17632/jthrm4mj5r.1](https://doi.org/10.17632/jthrm4mj5r.1), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+**Changes made to the data:** images with conflicting variety labels and duplicate copies were removed, and the rest were split into training, validation and test sets. The photos themselves are not included in this repository. `models/best.pt` was trained on them, and `models/rice_reference.npz` holds feature values computed from the training photos.
+
 ## License
 
-The code in this repository is released under the [MIT License](LICENSE). The rice photos used for training are not included in this repository and remain subject to their own terms.
+The code in this repository is released under the [MIT License](LICENSE). The dataset is by its own authors under CC BY 4.0; see Dataset Credit.
 
 ## Development Status
 
