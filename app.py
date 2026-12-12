@@ -3,6 +3,7 @@ import tempfile
 from datetime import date, datetime, timedelta
 
 import cv2
+import numpy as np
 import pandas as pd
 import streamlit as st
 import streamlit.components.v1 as components
@@ -10,7 +11,7 @@ from PIL import Image
 from ultralytics import YOLO
 
 from cropai_3d import build_3d_background
-from cropai_helpers import calculate_maturity, count_low_confidence, load_uploaded_image
+from cropai_helpers import calculate_maturity, count_low_confidence, load_uploaded_image, rice_similarity
 
 # -------------------- CONFIG --------------------
 MODEL_PATH = os.path.join(
@@ -18,6 +19,7 @@ MODEL_PATH = os.path.join(
     "models",
     "best.pt"
 )
+REFERENCE_PATH = os.path.join(os.path.dirname(MODEL_PATH), "rice_reference.npz")
 
 st.set_page_config(
     page_title="CropAI | Intelligent Farm Analytics",
@@ -32,6 +34,24 @@ def load_rice_model():
     if not os.path.isfile(MODEL_PATH):
         raise FileNotFoundError(f"Rice model not found: {MODEL_PATH}")
     return YOLO(MODEL_PATH)
+
+
+@st.cache_resource
+def load_rice_check():
+    """Load what is needed to tell whether a picture resembles the training photos."""
+    if not os.path.isfile(REFERENCE_PATH):
+        raise FileNotFoundError("Rice check file is missing. Run: python build_rice_reference.py")
+    with np.load(REFERENCE_PATH) as data:
+        reference, cutoff = data["features"].astype(np.float32), float(data["cutoff"])
+    # A separate model object, so reading features never changes how predictions run.
+    return YOLO(MODEL_PATH), reference, cutoff
+
+
+def looks_like_rice(image):
+    """Return True if the picture is similar enough to the rice training photos."""
+    model, reference, cutoff = load_rice_check()
+    vector = model.embed(source=image, imgsz=224, device="cpu", verbose=False)[0]
+    return rice_similarity(reference, vector.cpu().numpy()) >= cutoff
 
 
 # -------------------- STYLING --------------------
@@ -225,6 +245,7 @@ elif page == "Video Analysis":
             st.video(uploaded_video)
             st.caption(f"{uploaded_video.name} · {uploaded_video.size / (1024 * 1024):.2f} MB")
         sample_count = st.slider("Number of frames to analyse", 3, 10, 5, help="Frames are sampled at evenly spaced timestamps.", key="video_ai_sample_count")
+        show_unfamiliar_video = st.checkbox("Show a result even if it does not look like the training photos (unreliable)", key="video_show_unfamiliar")
         run_video = st.button("Analyse Video & Estimate Maturity →", type="primary", disabled=uploaded_video is None, key="inspect_and_run_video")
 
     if uploaded_video is not None and run_video:
@@ -309,7 +330,10 @@ elif page == "Video Analysis":
                 if not timestamps:
                     st.warning("This video does not report a usable frame count or frame rate, so no frames could be sampled for analysis.")
                 predictions, previews = [], []
+                for old_key in ("cropai_video_previews", "cropai_video_maturity_pct"):
+                    st.session_state.pop(old_key, None)
                 unread_frames = 0
+                rejected_frames = 0
                 progress_bar = st.progress(0, text="Preparing video frames...")
                 model = load_rice_model()
 
@@ -319,6 +343,12 @@ elif page == "Video Analysis":
                     if frame_ok:
                         rgb = cv2.cvtColor(sampled_frame, cv2.COLOR_BGR2RGB)
                         try:
+                            familiar = looks_like_rice(Image.fromarray(rgb))
+                            if not familiar:
+                                rejected_frames += 1
+                            if not familiar and not show_unfamiliar_video:
+                                progress_bar.progress((index + 1) / max(1, len(timestamps)), text=f"Analysing frame {index + 1} of {len(timestamps)}...")
+                                continue
                             result = model.predict(source=Image.fromarray(rgb), imgsz=224, device="cpu", verbose=False)[0]
                             probs = result.probs
                             top_ids = probs.top5
@@ -332,6 +362,7 @@ elif page == "Video Analysis":
                                 "Timestamp (seconds)": round(timestamp, 2),
                                 "Predicted variety": best_name,
                                 "Confidence (%)": round(confidence, 4),
+                                "Looks like training photos": "Yes" if familiar else "No",
                             })
                             previews.append({"timestamp": timestamp, "image": rgb, "variety": best_name, "confidence": confidence, "top_five": top_five})
                         except Exception as prediction_error:
@@ -340,6 +371,9 @@ elif page == "Video Analysis":
                         unread_frames += 1
                     progress_bar.progress((index + 1) / max(1, len(timestamps)), text=f"Analysing frame {index + 1} of {len(timestamps)}...")
                 progress_bar.empty()
+                if rejected_frames:
+                    outcome = "their predictions below are unreliable" if show_unfamiliar_video else "no variety was predicted for them"
+                    st.warning(f"{rejected_frames} of {len(timestamps)} sampled frames do not look like the close-up rice photos CropAI was trained on, so {outcome}.")
                 if unread_frames:
                     st.warning(f"{unread_frames} of {len(timestamps)} sampled frames could not be read from this video (it may be damaged or truncated). Results use only the frames that could be read.")
 
@@ -389,7 +423,7 @@ elif page == "Video Analysis":
                         key="download_video_ai_predictions",
                     )
                 else:
-                    st.warning("Video metadata was read, but no sampled frames could be classified. Try a different video.")
+                    st.warning("Video metadata was read, but no sampled frames could be classified. Try a close-up video of rice.")
                     st.download_button(
                         "📥 Download Video Inspection & Maturity Report (CSV)",
                         metadata.to_csv(index=False).encode("utf-8"),
@@ -428,7 +462,12 @@ elif page == "Rice Variety AI":
             with col2:
                 crop_duration = st.number_input("Expected crop duration (days)", min_value=70, max_value=180, value=120, step=5, key="rice_crop_duration")
             st.caption("Maturity depends on the planting date and crop duration you enter; 120 days is only a default.")
-            if st.button("Predict Rice Variety", type="primary", key="predict_rice_image"):
+            show_unfamiliar = st.checkbox("Show a result even if it does not look like the training photos (unreliable)", key="rice_show_unfamiliar")
+            predict_clicked = st.button("Predict Rice Variety", type="primary", key="predict_rice_image")
+            familiar = looks_like_rice(image) if predict_clicked else True
+            if predict_clicked and not familiar and not show_unfamiliar:
+                st.error("This doesn't look like the rice photos CropAI was trained on, so no variety is shown. Please upload a clear close-up photo of rice in the field.")
+            elif predict_clicked:
                 with st.spinner("Analysing image with CropAI..."):
                     model = load_rice_model()
                     result = model.predict(source=image, imgsz=224, device="cpu", verbose=False)[0]
@@ -440,6 +479,8 @@ elif page == "Rice Variety AI":
                 timestamp_text = now.strftime("%d %B %Y, %I:%M:%S %p %Z")
                 timestamp_iso = now.isoformat(timespec="seconds")
                 st.markdown("### Prediction Results")
+                if not familiar:
+                    st.warning("This picture does not look like the rice photos CropAI was trained on. The result below is unreliable, even if the confidence is high.")
                 st.caption(f"🕒 Prediction generated on: {timestamp_text}")
                 st.markdown(f"""
                 <div style="background:linear-gradient(135deg,#123c2b,#1c5b3c);padding:24px;border-radius:16px;border:1px solid #347653;margin:12px 0 24px">
@@ -462,6 +503,7 @@ elif page == "Rice Variety AI":
                         "Rank": rank, "Image filename": uploaded_image.name,
                         "Predicted variety": variety, "Confidence (%)": round(confidence, 4),
                         "Prediction date and time": timestamp_iso,
+                        "Looks like training photos": "Yes" if familiar else "No",
                     })
                 st.caption("Confidence scores are model estimates, not guaranteed real-world accuracy.")
 
