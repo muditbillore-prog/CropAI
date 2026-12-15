@@ -29,6 +29,28 @@ def rice_similarity(reference, vector, k=5):
     return float(np.sort(scores)[-k:].mean())
 
 
+def fit_logistic(x, y, w, steps=600, lam=0.01):
+    """Train an L2 logistic regression with numpy. Returns (mean, std, weights, bias)."""
+    mean, std = x.mean(0), x.std(0) + 1e-6
+    z = (x - mean) / std
+    weights, bias = np.zeros(z.shape[1]), 0.0
+    for _ in range(steps):
+        p = 1 / (1 + np.exp(-(z @ weights + bias)))
+        grad = w * (p - y)
+        weights -= 0.5 * (z.T @ grad / w.sum() + lam * weights)
+        bias -= 0.5 * grad.sum() / w.sum()
+    return mean, std, weights, bias
+
+
+def rice_probability(params, vector):
+    """Probability (0 to 1) that a feature vector comes from a rice picture."""
+    mean, std, weights, bias = params
+    vector = np.asarray(vector, dtype=np.float64)
+    vector = vector / np.linalg.norm(vector)  # training used unit-length features
+    z = (vector - mean) / std
+    return float(1 / (1 + np.exp(-(z @ weights + bias))))
+
+
 def count_low_confidence(confidences_pct, threshold=90.0):
     """Count the confidence scores (in percent) that are below the threshold."""
     return sum(1 for value in confidences_pct if value < threshold)

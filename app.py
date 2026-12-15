@@ -11,7 +11,7 @@ from PIL import Image
 from ultralytics import YOLO
 
 from cropai_3d import build_3d_background
-from cropai_helpers import calculate_maturity, count_low_confidence, load_uploaded_image, rice_similarity
+from cropai_helpers import calculate_maturity, count_low_confidence, load_uploaded_image, rice_probability
 
 # -------------------- CONFIG --------------------
 MODEL_PATH = os.path.join(
@@ -19,7 +19,7 @@ MODEL_PATH = os.path.join(
     "models",
     "best.pt"
 )
-REFERENCE_PATH = os.path.join(os.path.dirname(MODEL_PATH), "rice_reference.npz")
+DETECTOR_PATH = os.path.join(os.path.dirname(MODEL_PATH), "rice_detector.npz")
 
 st.set_page_config(
     page_title="CropAI | Intelligent Farm Analytics",
@@ -39,19 +39,19 @@ def load_rice_model():
 @st.cache_resource
 def load_rice_check():
     """Load what is needed to tell whether a picture resembles the training photos."""
-    if not os.path.isfile(REFERENCE_PATH):
-        raise FileNotFoundError("Rice check file is missing. Run: python build_rice_reference.py")
-    with np.load(REFERENCE_PATH) as data:
-        reference, cutoff = data["features"].astype(np.float32), float(data["cutoff"])
+    if not os.path.isfile(DETECTOR_PATH):
+        raise FileNotFoundError("Rice detector file is missing. Run: python build_rice_detector.py")
+    with np.load(DETECTOR_PATH) as data:
+        params = (data["mean"], data["std"], data["weights"], float(data["bias"]))
     # A separate model object, so reading features never changes how predictions run.
-    return YOLO(MODEL_PATH), reference, cutoff
+    return YOLO(MODEL_PATH), params
 
 
 def looks_like_rice(image):
     """Return True if the picture is similar enough to the rice training photos."""
-    model, reference, cutoff = load_rice_check()
+    model, params = load_rice_check()
     vector = model.embed(source=image, imgsz=224, device="cpu", verbose=False)[0]
-    return rice_similarity(reference, vector.cpu().numpy()) >= cutoff
+    return rice_probability(params, vector.cpu().numpy()) >= 0.5
 
 
 # -------------------- STYLING --------------------
