@@ -26,7 +26,7 @@ The project uses a cleaned rice classification dataset.
 
 Source: sethy, PRABIRA; Pamirelli, Ranjith (2026), "Primitive Indian Paddy On-Field Images", Mendeley Data, V1, [doi: 10.17632/jthrm4mj5r.1](https://doi.org/10.17632/jthrm4mj5r.1), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
-**Changes made to the data:** images with conflicting variety labels and duplicate copies were removed, and the rest were split into training, validation and test sets. The photos themselves are not included in this repository. `models/best.pt` was trained on them, and `models/rice_reference.npz` holds feature values computed from the training photos.
+**Changes made to the data:** images with conflicting variety labels and duplicate copies were removed, and the rest were split into training, validation and test sets. The photos themselves are not included in this repository. `models/best.pt` was trained on them, and `models/rice_detector.npz` is a small classifier trained on features of those photos and of other downloaded photos.
 
 Dataset directory:
 
@@ -260,7 +260,7 @@ The CropAI dashboard currently supports:
 - A low-confidence notice on the image page (confidence below 90%).
 - On the video page, a "Frames below 90% confidence" metric and a warning when more than half of the sampled frames are below 90%.
 - Clear error messages for unreadable images and unreadable video frames.
-- A check that blocks pictures unlike the training photos: the mean cosine similarity of a picture's features to its 5 closest training photos must reach the cut-off (0.966, the 1st percentile of validation scores). A checkbox shows the result anyway with a warning. In a first trial 29 of 29 non-rice photos were rejected and 3 of 324 test photos were wrongly rejected; a downloaded rice photo (0.933) was also rejected.
+- A rice / not rice detector that blocks pictures judged not to be rice (a logistic regression on features from `models/best.pt`, trained on 300 dataset photos, 44 downloaded rice photos and 94 downloaded non-rice photos). A checkbox shows the result anyway with a warning. With photographers kept apart between training and testing it accepted 43 of 44 unseen rice photos and rejected 87 of 94 unseen non-rice photos; the samples are small. An earlier similarity-based check rejected all 52 new rice photos and was replaced.
 - An animated 3D background that shows sampled video frames and reflects the maturity estimate.
 
 The model classifies the most likely rice variety in the input image. Its confidence score should not be treated as a guarantee of correctness.
@@ -328,8 +328,8 @@ Potential improvements include:
 | `analyze_confidence.py` | Accuracy by confidence level |
 | `compare_models_on_video.py` | Compares two models on frames sampled from a video |
 | `check_split_leakage.py` | Measures how similar test images are to training images |
-| `build_rice_reference.py` | Builds `models/rice_reference.npz` for the unrelated-picture check |
-| `check_non_rice.py` | Measures how well similarity separates rice photos from other photos |
+| `build_rice_detector.py` | Builds `models/rice_detector.npz`, the rice / not rice detector used by the dashboard |
+| `check_non_rice.py` | Feature-reading helpers used by the detector builder |
 | `cropai_3d.py`, `cropai_3d.html` | The 3D background |
 | `tests/` | Unit and smoke tests: `python -m unittest discover -s tests` |
 
@@ -339,7 +339,7 @@ CropAI/
 ├── cropai_helpers.py
 ├── cropai_3d.py
 ├── cropai_3d.html
-├── build_rice_reference.py
+├── build_rice_detector.py
 ├── check_non_rice.py
 ├── .streamlit/
 │   └── config.toml
@@ -362,7 +362,7 @@ CropAI/
 │       └── tests.yml
 ├── models/
 │   ├── best.pt
-│   └── rice_reference.npz
+│   └── rice_detector.npz
 ├── tests/
 │   ├── test_maturity.py
 │   ├── test_model_smoke.py

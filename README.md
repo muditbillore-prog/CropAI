@@ -41,9 +41,9 @@ The project uses a YOLO11n classification model (`models/best.pt`, about 3.2 MB)
 
 ## Unrelated Picture Check
 
-The model only knows 33 rice varieties, so on its own it names one for any picture. Before predicting, the dashboard compares the picture's features with those of the training photos and blocks it if the similarity is below a cut-off chosen from the validation photos (0.966). The user can tick a box to see the result anyway, marked as unreliable.
+The model only knows 33 rice varieties, so on its own it names one for any picture. Before predicting, the dashboard runs a small "rice / not rice" detector (`models/rice_detector.npz`, a logistic regression on features from the rice model) and blocks pictures it judges not to be rice. The user can tick a box to see the result anyway, marked as unreliable.
 
-In a first trial it rejected 29 of 29 downloaded non-rice photos and wrongly rejected 3 of 324 test photos, many of which closely resemble training photos. It is not a general rice detector: a downloaded photo of real rice was also rejected (score 0.933).
+An earlier check that only compared pictures with the training photos failed: it rejected all 52 new rice photos downloaded from other sources, and rejected non-rice photos too, because it recognised the dataset's photo style, not rice. The trained detector uses 300 dataset photos plus 44 downloaded rice photos against 94 downloaded non-rice photos (free Unsplash photos, not included in this repository). Tested with photographers kept apart between training and testing, it accepted 43 of 44 unseen rice photos and rejected 87 of 94 unseen non-rice photos. These are small samples from a few photographers, so treat them as a first estimate. The detector was trained on close-up and ground-level photos and may block aerial footage; the box shows the results anyway.
 
 ## Run Locally
 
@@ -60,7 +60,7 @@ On Linux or macOS, activate the environment with `source .venv/bin/activate` ins
 
 ## Testing
 
-The repository has 31 automated tests, run with `python -m unittest discover -s tests`. GitHub Actions runs them on a clean Ubuntu machine on every push to `main` and on every pull request.
+The repository has 33 automated tests, run with `python -m unittest discover -s tests`. GitHub Actions runs them on a clean Ubuntu machine on every push to `main` and on every pull request.
 
 | File | What it covers |
 | --- | --- |
@@ -69,7 +69,7 @@ The repository has 31 automated tests, run with `python -m unittest discover -s 
 | `tests/test_time_split.py` | The time-ordered split planner: block sizes, no second shared between train, validation and test, deterministic output |
 | `tests/test_low_confidence.py` | The dashboard's low-confidence rule: the 90% boundary, empty input and custom thresholds |
 | `tests/test_image_loading.py` | Opening uploaded images: colour and grayscale photos, and clear errors for text, empty and truncated files |
-| `tests/test_rice_check.py` | The similarity score used to block unrelated pictures |
+| `tests/test_rice_check.py` | The rice / not rice detector: learning two groups and ignoring the scale of the features |
 
 The tests use synthetic data, so they need neither the dataset nor a GPU. The model test loads the `models/best.pt` included in the repository.
 
@@ -110,7 +110,7 @@ Full methodology, the overlap analysis and the training configuration are in [do
 
 sethy, PRABIRA; Pamirelli, Ranjith (2026), "Primitive Indian Paddy On-Field Images", Mendeley Data, V1, [doi: 10.17632/jthrm4mj5r.1](https://doi.org/10.17632/jthrm4mj5r.1), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
-**Changes made to the data:** images with conflicting variety labels and duplicate copies were removed, and the rest were split into training, validation and test sets. The photos themselves are not included in this repository. `models/best.pt` was trained on them, and `models/rice_reference.npz` holds feature values computed from the training photos.
+**Changes made to the data:** images with conflicting variety labels and duplicate copies were removed, and the rest were split into training, validation and test sets. The photos themselves are not included in this repository. `models/best.pt` was trained on them, and `models/rice_detector.npz` is a small classifier trained on features of those photos and of other downloaded photos.
 
 ## License
 
