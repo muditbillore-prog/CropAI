@@ -60,7 +60,7 @@ On Linux or macOS, activate the environment with `source .venv/bin/activate` ins
 
 ## Testing
 
-The repository has 33 automated tests, run with `python -m unittest discover -s tests`. GitHub Actions runs them on a clean Ubuntu machine on every push to `main` and on every pull request.
+The repository has 42 automated tests across 7 test files, run with `python -m unittest discover -s tests`. GitHub Actions runs them on a clean Ubuntu machine on every push to `main` and on every pull request.
 
 | File | What it covers |
 | --- | --- |
@@ -70,6 +70,7 @@ The repository has 33 automated tests, run with `python -m unittest discover -s 
 | `tests/test_low_confidence.py` | The dashboard's low-confidence rule: the 90% boundary, empty input and custom thresholds |
 | `tests/test_image_loading.py` | Opening uploaded images: colour and grayscale photos, and clear errors for text, empty and truncated files |
 | `tests/test_rice_check.py` | The rice / not rice detector: learning two groups and ignoring the scale of the features |
+| `tests/test_evaluation_metrics.py` | Per-class precision, recall, F1-score, and macro/weighted average computation |
 
 The tests use synthetic data, so they need neither the dataset nor a GPU. The model test loads the `models/best.pt` included in the repository.
 
