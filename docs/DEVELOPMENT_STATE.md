@@ -11,10 +11,11 @@ Current development phase, completed work, pending work, and next steps. Updated
 | Item | Value |
 |------|-------|
 | Branch | `main` |
-| Commit | `03ba055` — docs: describe the trained rice detector and remove the old similarity check |
-| Remote | `origin https://github.com/muditbillore-prog/CropAI.git` (up to date) |
+| Commit | `3d908af` — feat: establish project knowledge and shared evaluation metrics |
+| Previous commit | `03ba055` — docs: describe the trained rice detector and remove the old similarity check |
+| Remote | `origin https://github.com/muditbillore-prog/CropAI.git` (up to date, commit not yet pushed) |
 | Other branch | `3d-view` at `fb76627` (stale, behind main) |
-| Working tree | Clean relative to `origin/main`, but 23 untracked experiment files + 6 new uncommitted files |
+| Working tree | Clean relative to `origin/main`, 23 untracked experiment files remain |
 | Last test run | 42 passed, 24 subtests passed (`.venv\Scripts\python.exe -m pytest tests/ -q`) |
 
 ## Completed Work
@@ -23,15 +24,16 @@ Current development phase, completed work, pending work, and next steps. Updated
 
 | Task | Status | Files |
 |------|--------|-------|
-| Project charter | ✅ Complete | `PROJECT_CHARTER.md` |
-| Changelog | ✅ Complete | `CHANGELOG.md` |
-| Project knowledge base | ✅ Complete | `docs/PROJECT_KNOWLEDGE.md` |
-| Roadmap | ✅ Complete | `docs/ROADMAP.md` |
-| Permanent agent instructions | ✅ Complete | `AGENTS.md` |
-| Development state file | ✅ In progress | `docs/DEVELOPMENT_STATE.md` (this file) |
-| Shared evaluation metrics module | ✅ Complete | `evaluation_metrics.py` |
-| `analyze_test_errors.py` uses shared metrics | ✅ Complete | Updated to import from `evaluation_metrics.py` |
-| Evaluation metrics unit tests | ✅ Complete | `tests/test_evaluation_metrics.py` (9 tests) |
+| Project charter | ✅ Committed | `PROJECT_CHARTER.md` |
+| Changelog | ✅ Committed | `CHANGELOG.md` |
+| Project knowledge base | ✅ Committed | `docs/PROJECT_KNOWLEDGE.md` |
+| Roadmap | ✅ Committed | `docs/ROADMAP.md` |
+| Permanent agent instructions | ✅ Committed | `AGENTS.md` |
+| Development state file | ✅ Committed | `docs/DEVELOPMENT_STATE.md` (this file) |
+| Shared evaluation metrics module | ✅ Committed | `evaluation_metrics.py` |
+| `analyze_test_errors.py` uses shared metrics | ✅ Committed | Updated to import from `evaluation_metrics.py` |
+| Evaluation metrics unit tests | ✅ Committed | `tests/test_evaluation_metrics.py` (9 tests) |
+| README test count corrected | ✅ Committed | `README.md` (33 → 42 tests) |
 | Full test suite passes | ✅ Verified | 42 tests, 24 subtests |
 
 ### Pre-Existing (Committed to main)
@@ -54,7 +56,17 @@ Current development phase, completed work, pending work, and next steps. Updated
 |------|---------|
 | Commit or clean up untracked experiment files | 23 files in working directory not committed (see `docs/PROJECT_KNOWLEDGE.md` for full list and per-file audit) |
 | Resolve `3d-view` branch divergence | Branch is stale behind main; uses old similarity check instead of trained detector |
-| Update `README.md` test count | README says "33 automated tests" but there are now 42 (7 test files) |
+| Push commit `3d908af` to GitHub | Not yet pushed — waiting for owner approval |
+
+### Phase 2 — CropAI Architecture (Planned, Not Started)
+
+| Task | Details |
+|------|---------|
+| Create `crops/base.py` | `BaseCropClassifier` abstract class |
+| Create `config/crop_registry.py` | Crop name → module/config mapping |
+| Refactor `app.py` to use crop registry | Replace hardcoded rice model path |
+| Move rice-specific code into `crops/rice/` | Modular crop structure |
+| Ensure all tests still pass | No behavior change for end users |
 
 ### Phase 2 — CropAI Architecture (Planned, Not Started)
 
