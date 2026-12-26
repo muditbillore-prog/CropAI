@@ -50,23 +50,20 @@ Current development phase, completed work, pending work, and next steps. Updated
 
 ## Pending Work
 
-### Phase 1 Remaining (Owner Approval Required)
+### Completed (Just Finished)
+
+| Task | Status | Files |
+|------|--------|-------|
+| Raw confidence + caveat UI (no fabricated bands) | ✅ Complete | `app.py` — Rice Variety AI page and Video Analysis page |
+| Full test suite passes | ✅ Verified | 42 tests, 24 subtests |
+
+### Remaining (Owner Approval Required)
 
 | Task | Details |
 |------|---------|
 | Commit or clean up untracked experiment files | 23 files in working directory not committed (see `docs/PROJECT_KNOWLEDGE.md` for full list and per-file audit) |
 | Resolve `3d-view` branch divergence | Branch is stale behind main; uses old similarity check instead of trained detector |
-| Push commit `3d908af` to GitHub | Not yet pushed — waiting for owner approval |
-
-### Phase 2 — CropAI Architecture (Planned, Not Started)
-
-| Task | Details |
-|------|---------|
-| Create `crops/base.py` | `BaseCropClassifier` abstract class |
-| Create `config/crop_registry.py` | Crop name → module/config mapping |
-| Refactor `app.py` to use crop registry | Replace hardcoded rice model path |
-| Move rice-specific code into `crops/rice/` | Modular crop structure |
-| Ensure all tests still pass | No behavior change for end users |
+| Push commits to GitHub | Local commits not yet pushed — waiting for owner approval |
 
 ### Phase 2 — CropAI Architecture (Planned, Not Started)
 
@@ -108,9 +105,13 @@ Test files:
 
 ## Next Recommended Engineering Task
 
-1. Update `README.md` testing section to reflect 42 tests across 7 test files instead of 33 tests across 6 test files.
-2. Present commit plan to owner (7 files: `analyze_test_errors.py`, `evaluation_metrics.py`, `tests/test_evaluation_metrics.py`, `PROJECT_CHARTER.md`, `CHANGELOG.md`, `docs/PROJECT_KNOWLEDGE.md`, `docs/ROADMAP.md`, `AGENTS.md`, `docs/DEVELOPMENT_STATE.md`).
-3. After commit approval, proceed to Phase 2 architecture planning.
+1. Commit the confidence UI change (`app.py`) and this `docs/DEVELOPMENT_STATE.md` update — waiting for owner approval.
+2. After commit, proceed to Phase 2 architecture planning:
+   - Create `crops/base.py` — `BaseCropClassifier` abstract class
+   - Create `config/crop_registry.py` — crop name → module/config mapping
+   - Refactor `app.py` to use crop registry instead of hardcoded rice model path
+   - Move rice-specific code into `crops/rice/`
+   - Ensure all 42 tests still pass after refactor
 
 ## Important Constraints
 

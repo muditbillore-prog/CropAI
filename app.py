@@ -395,6 +395,7 @@ elif page == "Video Analysis":
                             st.image(item["image"], caption=f"Sampled at {item['timestamp']:.2f} seconds", use_container_width=True)
                             st.write(f"**Predicted variety:** {item['variety']}")
                             st.progress(max(0.0, min(item["confidence"] / 100, 1.0)), text=f"{item['confidence']:.2f}% model confidence")
+                            st.caption("Confidence is a model score, not a guarantee of correctness.")
                             st.markdown("**Top 5 varieties for this frame**")
                             for rank, option in enumerate(item["top_five"], start=1):
                                 st.write(f"{rank}. {option['variety']} — {option['confidence']:.2f}%")
@@ -489,8 +490,15 @@ elif page == "Rice Variety AI":
                 <div style="color:#d7f5df;font-size:16px">Model confidence: {best_confidence:.2f}%</div></div>
                 """, unsafe_allow_html=True)
 
-                if count_low_confidence([best_confidence]):
-                    st.warning(f"Low confidence ({best_confidence:.1f}%). Treat this variety as uncertain: in the stricter time-ordered test, predictions below 90% confidence were right only about half the time.")
+                st.info(
+                    "Model confidence is a prediction score, not a guarantee of correctness. "
+                    "Testing on held-out photos from the same growing season showed predictions "
+                    "at or above 90% confidence were right about 94.5% of the time, while predictions "
+                    "below 90% were right only about 49.3% of the time. "
+                    "These figures come from a different model trained on a stricter split "
+                    "and use photos from the same sittings as training data — "
+                    "real-world accuracy on your footage may be lower."
+                )
 
                 report_rows = []
                 st.markdown("#### Top 5 possible varieties")
