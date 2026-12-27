@@ -11,8 +11,9 @@ from PIL import Image
 from ultralytics import YOLO
 
 from cropai_3d import build_3d_background
-from cropai_helpers import calculate_maturity, count_low_confidence, load_uploaded_image, rice_probability
-
+from cropai_helpers import calculate_maturity, count_low_confidence, load_uploaded_image
+from crops.rice.classifier import RiceClassifier
+from crops.rice.detector import RiceDetector
 # -------------------- CONFIG --------------------
 MODEL_PATH = os.path.join(
     os.path.dirname(os.path.abspath(__file__)),
@@ -30,28 +31,16 @@ st.set_page_config(
 
 
 @st.cache_resource
-def load_rice_model():
-    if not os.path.isfile(MODEL_PATH):
-        raise FileNotFoundError(f"Rice model not found: {MODEL_PATH}")
-    return YOLO(MODEL_PATH)
+def get_rice_classifier():
+    return RiceClassifier()
 
 
 @st.cache_resource
-def load_rice_check():
-    """Load what is needed to tell whether a picture resembles the training photos."""
-    if not os.path.isfile(DETECTOR_PATH):
-        raise FileNotFoundError("Rice detector file is missing. Run: python build_rice_detector.py")
-    with np.load(DETECTOR_PATH) as data:
-        params = (data["mean"], data["std"], data["weights"], float(data["bias"]))
-    # A separate model object, so reading features never changes how predictions run.
-    return YOLO(MODEL_PATH), params
+def get_rice_detector():
+    return RiceDetector()
 
 
-def looks_like_rice(image):
-    """Return True if the picture is similar enough to the rice training photos."""
-    model, params = load_rice_check()
-    vector = model.embed(source=image, imgsz=224, device="cpu", verbose=False)[0]
-    return rice_probability(params, vector.cpu().numpy()) >= 0.5
+
 
 
 # -------------------- STYLING --------------------
@@ -335,7 +324,7 @@ elif page == "Video Analysis":
                 unread_frames = 0
                 rejected_frames = 0
                 progress_bar = st.progress(0, text="Preparing video frames...")
-                model = load_rice_model()
+                classifier = get_rice_classifier()
 
                 for index, timestamp in enumerate(timestamps):
                     cap.set(cv2.CAP_PROP_POS_MSEC, timestamp * 1000)
@@ -343,13 +332,13 @@ elif page == "Video Analysis":
                     if frame_ok:
                         rgb = cv2.cvtColor(sampled_frame, cv2.COLOR_BGR2RGB)
                         try:
-                            familiar = looks_like_rice(Image.fromarray(rgb))
+                            familiar = get_rice_detector().is_rice(Image.fromarray(rgb))
                             if not familiar:
                                 rejected_frames += 1
                             if not familiar and not show_unfamiliar_video:
                                 progress_bar.progress((index + 1) / max(1, len(timestamps)), text=f"Analysing frame {index + 1} of {len(timestamps)}...")
                                 continue
-                            result = model.predict(source=Image.fromarray(rgb), imgsz=224, device="cpu", verbose=False)[0]
+                            result = classifier.predict(Image.fromarray(rgb), imgsz=224, device="cpu")
                             probs = result.probs
                             top_ids = probs.top5
                             names = model.names
@@ -465,13 +454,13 @@ elif page == "Rice Variety AI":
             st.caption("Maturity depends on the planting date and crop duration you enter; 120 days is only a default.")
             show_unfamiliar = st.checkbox("Show a result even if it does not look like the training photos (unreliable)", key="rice_show_unfamiliar")
             predict_clicked = st.button("Predict Rice Variety", type="primary", key="predict_rice_image")
-            familiar = looks_like_rice(image) if predict_clicked else True
+            familiar = get_rice_detector().is_rice(image) if predict_clicked else True
             if predict_clicked and not familiar and not show_unfamiliar:
                 st.error("This doesn't look like the rice photos CropAI was trained on, so no variety is shown. Please upload a clear close-up photo of rice in the field.")
             elif predict_clicked:
                 with st.spinner("Analysing image with CropAI..."):
-                    model = load_rice_model()
-                    result = model.predict(source=image, imgsz=224, device="cpu", verbose=False)[0]
+                    classifier = get_rice_classifier()
+                    result = classifier.predict(image, imgsz=224, device="cpu")
                 probs, top_ids, names = result.probs, result.probs.top5, model.names
                 best_id = top_ids[0]
                 best_name = names[best_id]
