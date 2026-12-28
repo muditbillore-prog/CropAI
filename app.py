@@ -41,6 +41,8 @@ def get_classifier(crop_name: str = "rice"):
 @st.cache_resource
 def get_detector(crop_name: str = "rice"):
     _, detector_cls = get_crop_classes(crop_name)
+    if detector_cls is None:
+        return None
     return detector_cls()
 
 
@@ -343,7 +345,8 @@ elif page == "Video Analysis":
                     if frame_ok:
                         rgb = cv2.cvtColor(sampled_frame, cv2.COLOR_BGR2RGB)
                         try:
-                            familiar = get_detector(selected_crop).is_rice(Image.fromarray(rgb))
+                            detector = get_detector(selected_crop)
+                            familiar = detector.is_rice(Image.fromarray(rgb)) if detector else True
                             if not familiar:
                                 rejected_frames += 1
                             if not familiar and not show_unfamiliar_video:
@@ -465,7 +468,8 @@ elif page == "Rice Variety AI":
             st.caption("Maturity depends on the planting date and crop duration you enter; 120 days is only a default.")
             show_unfamiliar = st.checkbox("Show a result even if it does not look like the training photos (unreliable)", key="rice_show_unfamiliar")
             predict_clicked = st.button("Predict Rice Variety", type="primary", key="predict_rice_image")
-            familiar = get_detector(selected_crop).is_rice(image) if predict_clicked else True
+            detector = get_detector(selected_crop)
+            familiar = detector.is_rice(image) if (predict_clicked and detector) else True
             if predict_clicked and not familiar and not show_unfamiliar:
                 st.error("This doesn't look like the rice photos CropAI was trained on, so no variety is shown. Please upload a clear close-up photo of rice in the field.")
             elif predict_clicked:

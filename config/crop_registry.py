@@ -6,12 +6,17 @@ so adding a new crop means adding one entry here — not editing app.py.
 """
 from crops.rice.classifier import RiceClassifier
 from crops.rice.detector import RiceDetector
+from crops.wheat.classifier import WheatClassifier
 
 
 CROP_REGISTRY = {
     "rice": {
         "classifier": RiceClassifier,
         "detector": RiceDetector,
+    },
+    "wheat": {
+        "classifier": WheatClassifier,
+        "detector": None,  # Wheat/not-wheat detector not yet built
     },
 }
 

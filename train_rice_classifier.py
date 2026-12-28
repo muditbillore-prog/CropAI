@@ -1,4 +1,3 @@
-
 import argparse
 from pathlib import Path
 from ultralytics import YOLO
@@ -6,11 +5,13 @@ from ultralytics import YOLO
 # Project paths
 PROJECT_ROOT = Path(__file__).resolve().parent
 
-parser = argparse.ArgumentParser(description="Train the CropAI rice classifier.")
+parser = argparse.ArgumentParser(description="Train the CropAI crop classifier.")
 parser.add_argument("--dataset", default="rice_classification_clean_v1",
-                    help="folder name under datasets/ (default: the original random split)")
+                    help="folder name under datasets/ (default: rice_classification_clean_v1)")
 parser.add_argument("--run-name", default="rice_variety_clean_v1",
                     help="name of the new training run under runs/rice_classification/")
+parser.add_argument("--num-classes", type=int, default=None,
+                    help="expected number of classes (default: auto-detect from dataset)")
 args = parser.parse_args()
 
 DATASET_DIR = PROJECT_ROOT / "datasets" / args.dataset
@@ -41,9 +42,9 @@ if not train_classes:
 if train_classes != val_classes or train_classes != test_classes:
     raise RuntimeError("Train/val/test class folders do not match.")
 
-if len(train_classes) != 33:
+if args.num_classes is not None and len(train_classes) != args.num_classes:
     raise RuntimeError(
-        f"Expected 33 rice varieties, found {len(train_classes)}."
+        f"Expected {args.num_classes} classes, found {len(train_classes)}."
     )
 
 # Protect existing training results
@@ -56,12 +57,12 @@ if run_dir.exists():
     )
 
 print("Dataset:", DATASET_DIR)
-print("Rice varieties:", len(train_classes))
+print("Crop varieties:", len(train_classes))
 print("Loading pretrained classification model...")
 
 model = YOLO("yolo11n-cls.pt")
 
-print("\nStarting clean rice-variety training on CPU...")
+print("\nStarting clean crop variety training on CPU...")
 print("Old model weights will not be overwritten.")
 
 model.train(
