@@ -8,19 +8,18 @@ import pandas as pd
 import streamlit as st
 import streamlit.components.v1 as components
 from PIL import Image
-from ultralytics import YOLO
-
 from cropai_3d import build_3d_background
 from cropai_helpers import calculate_maturity, count_low_confidence, load_uploaded_image
 from config.crop_registry import get_crop_config, list_crops
-# -------------------- CONFIG --------------------
-MODEL_PATH = os.path.join(
-    os.path.dirname(os.path.abspath(__file__)),
-    "models",
-    "best.pt"
-)
-DETECTOR_PATH = os.path.join(os.path.dirname(MODEL_PATH), "rice_detector.npz")
+from crops.rice.classifier import RiceClassifier
+from crops.rice.detector import RiceDetector
 
+st.set_page_config(
+    page_title="CropAI | Intelligent Farm Analytics",
+    page_icon="🌿",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
 st.set_page_config(
     page_title="CropAI | Intelligent Farm Analytics",
     page_icon="🌿",
