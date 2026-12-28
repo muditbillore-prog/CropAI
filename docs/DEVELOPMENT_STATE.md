@@ -4,23 +4,23 @@ Current development phase, completed work, pending work, and next steps. Updated
 
 ## Current Phase
 
-**Phase 1 — Existing Rice Module Audit and Stabilisation** (in progress)
+**Phase 1 — Existing Rice Module Audit and Stabilisation** ✅ Complete  
+**Phase 2 — CropAI Architecture (Modular Crop Foundation)** ✅ Complete
 
 ## Repository Snapshot
 
 | Item | Value |
 |------|-------|
 | Branch | `main` |
-| Commit | `3d908af` — feat: establish project knowledge and shared evaluation metrics |
-| Previous commit | `03ba055` — docs: describe the trained rice detector and remove the old similarity check |
-| Remote | `origin https://github.com/muditbillore-prog/CropAI.git` (up to date, commit not yet pushed) |
+| Commit | `4641418` — cleanup: remove unused YOLO import and path constants from app.py |
+| Remote | `origin https://github.com/muditbillore-prog/CropAI.git` (up to date, pushed) |
 | Other branch | `3d-view` at `fb76627` (stale, behind main) |
 | Working tree | Clean relative to `origin/main`, 23 untracked experiment files remain |
 | Last test run | 42 passed, 24 subtests passed (`.venv\Scripts\python.exe -m pytest tests/ -q`) |
 
 ## Completed Work
 
-### Phase 1 — This Sprint (Documentation + Evaluation)
+### Phase 1 — Documentation + Evaluation (Completed)
 
 | Task | Status | Files |
 |------|--------|-------|
@@ -34,6 +34,20 @@ Current development phase, completed work, pending work, and next steps. Updated
 | `analyze_test_errors.py` uses shared metrics | ✅ Committed | Updated to import from `evaluation_metrics.py` |
 | Evaluation metrics unit tests | ✅ Committed | `tests/test_evaluation_metrics.py` (9 tests) |
 | README test count corrected | ✅ Committed | `README.md` (33 → 42 tests) |
+| Full test suite passes | ✅ Verified | 42 tests, 24 subtests |
+| Honest confidence caveats in dashboard | ✅ Committed | `app.py` |
+| Confidence UI commit pushed to GitHub | ✅ Committed | Push verified |
+
+### Phase 2 — CropAI Architecture (Completed)
+
+| Task | Status | Files |
+|------|--------|-------|
+| Extract rice classifier | ✅ Committed | `crops/rice/classifier.py` |
+| Extract rice detector | ✅ Committed | `crops/rice/detector.py` |
+| Create crop registry | ✅ Committed | `config/crop_registry.py` |
+| Refactor app.py to use registry | ✅ Committed | `app.py` — uses `get_crop_config()` |
+| Add crop selector in sidebar | ✅ Committed | `app.py` — `st.selectbox("Select crop", ...)` |
+| Clean up unused imports | ✅ Committed | `app.py` — removed `YOLO`, `MODEL_PATH`, `DETECTOR_PATH` |
 | Full test suite passes | ✅ Verified | 42 tests, 24 subtests |
 
 ### Pre-Existing (Committed to main)
@@ -50,30 +64,23 @@ Current development phase, completed work, pending work, and next steps. Updated
 
 ## Pending Work
 
-### Completed (Just Finished)
-
-| Task | Status | Files |
-|------|--------|-------|
-| Raw confidence + caveat UI (no fabricated bands) | ✅ Complete | `app.py` — Rice Variety AI page and Video Analysis page |
-| Full test suite passes | ✅ Verified | 42 tests, 24 subtests |
-
 ### Remaining (Owner Approval Required)
 
 | Task | Details |
 |------|---------|
 | Commit or clean up untracked experiment files | 23 files in working directory not committed (see `docs/PROJECT_KNOWLEDGE.md` for full list and per-file audit) |
 | Resolve `3d-view` branch divergence | Branch is stale behind main; uses old similarity check instead of trained detector |
-| Push commits to GitHub | Local commits not yet pushed — waiting for owner approval |
 
-### Phase 2 — CropAI Architecture (Planned, Not Started)
+### Phase 3 — First Additional Crop (Wheat) — Not Started
 
 | Task | Details |
 |------|---------|
-| Create `crops/base.py` | `BaseCropClassifier` abstract class |
-| Create `config/crop_registry.py` | Crop name → module/config mapping |
-| Refactor `app.py` to use crop registry | Replace hardcoded rice model path |
-| Move rice-specific code into `crops/rice/` | Modular crop structure |
-| Ensure all tests still pass | No behavior change for end users |
+| Search for wheat variety datasets | Mendeley Data, Kaggle, ICAR, agricultural research institutes |
+| Assess licensing | CC BY or similar required |
+| Assess image count per class, balance, quality | Environmental diversity, geographic diversity, growth-stage diversity |
+| Check for duplicate and near-duplicate images | — |
+| Prepare a dataset plan document | — |
+| Train and evaluate only if sufficient data passes quality checks | — |
 
 ## Known Problems
 
@@ -85,13 +92,12 @@ Current development phase, completed work, pending work, and next steps. Updated
 | Rice/not-rice detector on small samples | Medium | 300 dataset + 44 new rice + 94 non-rice photos from few photographers; may block aerial footage |
 | Untracked experiment files | Low | 23 files clutter working directory; some duplicate committed functionality |
 | `3d-view` branch stale | Low | Behind main on rice detector subsystem |
-| README test count outdated | Low | Says 33 tests, actual is 42 |
 
 ## Latest Test Results
 
 ```
 .venv\Scripts\python.exe -m pytest tests/ -q
-42 passed, 24 subtests passed in 6.91s
+42 passed, 24 subtests passed
 ```
 
 Test files:
@@ -101,21 +107,23 @@ Test files:
 - `tests/test_low_confidence.py` — low-confidence rule (90% threshold)
 - `tests/test_image_loading.py` — image upload handling
 - `tests/test_rice_check.py` — rice/not-rice detector math
-- `tests/test_evaluation_metrics.py` — per-class precision/recall/F1 (9 tests, new)
+- `tests/test_evaluation_metrics.py` — per-class precision/recall/F1 (9 tests)
 
 ## Next Recommended Engineering Task
 
-1. Commit the confidence UI change (`app.py`) and this `docs/DEVELOPMENT_STATE.md` update — waiting for owner approval.
-2. After commit, proceed to Phase 2 architecture planning:
-   - Create `crops/base.py` — `BaseCropClassifier` abstract class
-   - Create `config/crop_registry.py` — crop name → module/config mapping
-   - Refactor `app.py` to use crop registry instead of hardcoded rice model path
-   - Move rice-specific code into `crops/rice/`
-   - Ensure all 42 tests still pass after refactor
+**Phase 3 — Wheat Dataset Investigation**
+
+1. Search for wheat variety datasets (Mendeley Data, Kaggle, ICAR, agricultural research institutes)
+2. Assess licensing (CC BY or similar required)
+3. Assess image count per class, class balance, quality, environmental diversity, geographic diversity, growth-stage diversity
+4. Check for duplicate and near-duplicate images
+5. Prepare a dataset plan document
+
+Do not train a wheat model until dataset quality is verified.
 
 ## Important Constraints
 
-- Do not modify model weights, dataset, or Streamlit interface behavior during Phase 1.
+- Do not modify model weights, dataset, or Streamlit interface behavior without approval.
 - Do not train new models without owner approval.
 - Do not stage or commit the 23 pre-existing untracked experiment files without owner approval.
 - Never force-push or reset remote history.
