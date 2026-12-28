@@ -12,8 +12,7 @@ from ultralytics import YOLO
 
 from cropai_3d import build_3d_background
 from cropai_helpers import calculate_maturity, count_low_confidence, load_uploaded_image
-from crops.rice.classifier import RiceClassifier
-from crops.rice.detector import RiceDetector
+from config.crop_registry import get_crop_config
 # -------------------- CONFIG --------------------
 MODEL_PATH = os.path.join(
     os.path.dirname(os.path.abspath(__file__)),
@@ -31,13 +30,21 @@ st.set_page_config(
 
 
 @st.cache_resource
+def get_crop_classes(crop_name: str = "rice"):
+    config = get_crop_config(crop_name)
+    return config["classifier"], config["detector"]
+
+
+@st.cache_resource
 def get_rice_classifier():
-    return RiceClassifier()
+    classifier_cls, _ = get_crop_classes("rice")
+    return classifier_cls()
 
 
 @st.cache_resource
 def get_rice_detector():
-    return RiceDetector()
+    _, detector_cls = get_crop_classes("rice")
+    return detector_cls()
 
 
 
