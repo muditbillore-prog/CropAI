@@ -12,7 +12,7 @@ from ultralytics import YOLO
 
 from cropai_3d import build_3d_background
 from cropai_helpers import calculate_maturity, count_low_confidence, load_uploaded_image
-from config.crop_registry import get_crop_config
+from config.crop_registry import get_crop_config, list_crops
 # -------------------- CONFIG --------------------
 MODEL_PATH = os.path.join(
     os.path.dirname(os.path.abspath(__file__)),
@@ -36,14 +36,14 @@ def get_crop_classes(crop_name: str = "rice"):
 
 
 @st.cache_resource
-def get_rice_classifier():
-    classifier_cls, _ = get_crop_classes("rice")
+def get_classifier(crop_name: str = "rice"):
+    classifier_cls, _ = get_crop_classes(crop_name)
     return classifier_cls()
 
 
 @st.cache_resource
-def get_rice_detector():
-    _, detector_cls = get_crop_classes("rice")
+def get_detector(crop_name: str = "rice"):
+    _, detector_cls = get_crop_classes(crop_name)
     return detector_cls()
 
 
@@ -115,6 +115,13 @@ with st.sidebar:
     ]
 
     page = st.radio("WORKSPACE", pages, key="page_choice")
+    st.divider()
+    selected_crop = st.selectbox(
+        "Select crop",
+        list_crops(),
+        index=0,
+        help="Choose which crop's classifier to use.",
+    )
 
     st.divider()
     st.markdown("**PROJECT STATUS**")
@@ -331,7 +338,7 @@ elif page == "Video Analysis":
                 unread_frames = 0
                 rejected_frames = 0
                 progress_bar = st.progress(0, text="Preparing video frames...")
-                classifier = get_rice_classifier()
+                classifier = get_classifier(selected_crop)
 
                 for index, timestamp in enumerate(timestamps):
                     cap.set(cv2.CAP_PROP_POS_MSEC, timestamp * 1000)
@@ -339,7 +346,7 @@ elif page == "Video Analysis":
                     if frame_ok:
                         rgb = cv2.cvtColor(sampled_frame, cv2.COLOR_BGR2RGB)
                         try:
-                            familiar = get_rice_detector().is_rice(Image.fromarray(rgb))
+                            familiar = get_detector(selected_crop).is_rice(Image.fromarray(rgb))
                             if not familiar:
                                 rejected_frames += 1
                             if not familiar and not show_unfamiliar_video:
@@ -461,13 +468,13 @@ elif page == "Rice Variety AI":
             st.caption("Maturity depends on the planting date and crop duration you enter; 120 days is only a default.")
             show_unfamiliar = st.checkbox("Show a result even if it does not look like the training photos (unreliable)", key="rice_show_unfamiliar")
             predict_clicked = st.button("Predict Rice Variety", type="primary", key="predict_rice_image")
-            familiar = get_rice_detector().is_rice(image) if predict_clicked else True
+            familiar = get_detector(selected_crop).is_rice(image) if predict_clicked else True
             if predict_clicked and not familiar and not show_unfamiliar:
                 st.error("This doesn't look like the rice photos CropAI was trained on, so no variety is shown. Please upload a clear close-up photo of rice in the field.")
             elif predict_clicked:
                 with st.spinner("Analysing image with CropAI..."):
-                    classifier = get_rice_classifier()
-                    result = classifier.predict(image, imgsz=224, device="cpu")
+                    classifier = get_classifier(selected_crop)
+                result = classifier.predict(image, imgsz=224, device="cpu")
                 probs, top_ids, names = result.probs, result.probs.top5, model.names
                 best_id = top_ids[0]
                 best_name = names[best_id]
