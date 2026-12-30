@@ -355,7 +355,7 @@ elif page == "Video Analysis":
                             result = classifier.predict(Image.fromarray(rgb), imgsz=224, device="cpu")
                             probs = result.probs
                             top_ids = probs.top5
-                            names = model.names
+                            names = classifier.get_classes()
                             best_id = top_ids[0]
                             best_name = names[best_id]
                             confidence = float(probs.data[best_id]) * 100
@@ -476,7 +476,7 @@ elif page == "Rice Variety AI":
                 with st.spinner("Analysing image with CropAI..."):
                     classifier = get_classifier(selected_crop)
                 result = classifier.predict(image, imgsz=224, device="cpu")
-                probs, top_ids, names = result.probs, result.probs.top5, model.names
+                probs, top_ids, names = result.probs, result.probs.top5, classifier.get_classes()
                 best_id = top_ids[0]
                 best_name = names[best_id]
                 best_confidence = float(probs.data[best_id]) * 100
